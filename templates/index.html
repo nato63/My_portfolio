@@ -1,36 +1,155 @@
-{% extends "base.html" %} {% block title %}Enock Kipngeno Nato | Software
-Developer{% endblock %} {% block content %}
-<section class="hero">
-  <p class="eyebrow">Hello, I'm</p>
-  <h1>Enock Kipngeno Nato</h1>
-  <p class="tagline">
-    Software developer building web apps with Python and Flask.
-  </p>
-  <div class="hero-buttons">
-    <a href="{{ url_for('projects') }}" class="btn">View my work</a>
-    <a href="{{ url_for('contact') }}" class="btn btn-outline">Contact me</a>
+{% extends "base.html" %}
+{% block title %}Enock Kipngeno Nato | Full-Stack Software Engineer{% endblock %}
+{% block description %}I'm Enock Nato, a junior full-stack developer in Kenya building user-focused web applications with React, Python and FastAPI. Explore my projects and get in touch.{% endblock %}
+{% block body_class %}home-page{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="status-dot"></span> FULL-STACK SOFTWARE ENGINEER · KENYA</p>
+      <h1>Turning ideas into <span>useful digital experiences.</span></h1>
+      <p class="hero-description">
+        I’m Enock Nato, a junior full-stack software engineer building useful,
+        user-focused web applications with React, Python and FastAPI.
+      </p>
+      <div class="hero-buttons">
+        <a href="{{ url_for('projects') }}" class="btn">Explore my work <span aria-hidden="true">→</span></a>
+        <a href="{{ url_for('contact') }}" class="btn btn-outline">Get in touch</a>
+      </div>
+      <div class="hero-tech">
+        <span class="hero-tech-label">MY TOOLKIT</span>
+        <span>React</span><span>JavaScript</span><span>Python</span><span>FastAPI</span><span>SQL</span>
+      </div>
+    </div>
+    <div class="hero-portrait">
+      <div class="portrait-frame">
+        <img
+          src="{{ url_for('static', filename='image/Profile.jpg') }}"
+          alt="Portrait of Enock Nato"
+          fetchpriority="high"
+        />
+      </div>
+      <div class="portrait-note">
+        <span class="note-mark" aria-hidden="true">✳</span>
+        <span><strong>Curious by nature.</strong><br />Developer by choice.</span>
+      </div>
+      <span class="portrait-orbit orbit-one" aria-hidden="true"></span>
+      <span class="portrait-orbit orbit-two" aria-hidden="true"></span>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#about"><span></span> SCROLL TO EXPLORE</a>
+</section>
+
+<section class="home-section about-preview" id="about">
+  <div class="section-heading">
+    <p class="eyebrow">A LITTLE ABOUT ME</p>
+    <h2>Building with purpose,<br /><span>learning every day.</span></h2>
+  </div>
+  <div class="about-preview-copy">
+    <p>
+      I’m a full-stack software engineer based in Kenya with a background in ICT and
+      software engineering. I enjoy taking a challenge from an early idea to a
+      practical, easy-to-use web application.
+    </p>
+    <p>
+      My current focus is Python and Flask on the backend, SQL for data, and
+      clean interfaces that make technology feel simple.
+    </p>
+    <a class="text-link" href="{{ url_for('about') }}">More about my journey <span aria-hidden="true">↗</span></a>
+  </div>
+  <aside class="profile-details">
+    <p><span class="detail-icon" aria-hidden="true">⌖</span><span><small>BASED IN</small><strong>Kenya</strong></span></p>
+    <p><span class="detail-icon" aria-hidden="true">&lt;/&gt;</span><span><small>FOCUS</small><strong>Web application development</strong></span></p>
+    <p><span class="detail-icon" aria-hidden="true">@</span><span><small>EMAIL</small><a href="mailto:natorono273@gmail.com">natorono273@gmail.com</a></span></p>
+  </aside>
+</section>
+
+<section class="home-section services-section">
+  <div class="centered-heading">
+    <p class="eyebrow">WHAT I DO</p>
+    <h2>Tools for turning ideas into reality.</h2>
+    <p>Practical development skills, applied with care at every step.</p>
+  </div>
+  <div class="service-grid">
+    <article class="service-card">
+      <span class="service-icon" aria-hidden="true">&lt;/&gt;</span>
+      <h3>Web development</h3>
+      <p>Building full-stack web applications with Python, Flask and modern web fundamentals.</p>
+      <span class="service-index">01</span>
+    </article>
+    <article class="service-card">
+      <span class="service-icon" aria-hidden="true">▤</span>
+      <h3>Backend &amp; APIs</h3>
+      <p>Creating clear application logic and REST APIs that connect services and data.</p>
+      <span class="service-index">02</span>
+    </article>
+    <article class="service-card">
+      <span class="service-icon" aria-hidden="true">◫</span>
+      <h3>Data &amp; databases</h3>
+      <p>Working with SQL and SQLite to store, organize and retrieve application data.</p>
+      <span class="service-index">03</span>
+    </article>
+    <article class="service-card">
+      <span class="service-icon" aria-hidden="true">✳</span>
+      <h3>Responsive interfaces</h3>
+      <p>Crafting clean, accessible layouts that feel at home on desktop and mobile.</p>
+      <span class="service-index">04</span>
+    </article>
   </div>
 </section>
 
-<section class="intro">
-  <h2>A bit about me</h2>
-  <p>
-    I'm Enock Nato, a software developer who enjoys turning ideas into working
-    web applications. I build backends with Python and Flask, store data with
-    SQL, and create simple, clean interfaces.
-  </p>
-  <a href="{{ url_for('about') }}">Read more about me &rarr;</a>
+<section class="home-section featured-section">
+  <div class="section-title-row">
+    <div>
+      <p class="eyebrow">SELECTED WORK</p>
+      <h2>Projects I’ve been building.</h2>
+    </div>
+    <a class="text-link" href="{{ url_for('projects') }}">All projects <span aria-hidden="true">↗</span></a>
+  </div>
+  {% if projects %}
+  <div class="featured-grid">
+    {% for project in projects %}
+    <article class="featured-card">
+      <div class="project-visual project-visual-{{ loop.index }}" aria-hidden="true">
+        {% if project.image_filename %}
+        <img
+          src="{{ url_for('static', filename='uploads/' ~ project.image_filename) }}"
+          alt=""
+          loading="lazy"
+        />
+        {% else %}
+        <span class="visual-window"><i></i><i></i><i></i></span>
+        <span class="visual-lines"><i></i><i></i><i></i></span>
+        <span class="visual-symbol">&lt;/&gt;</span>
+        {% endif %}
+      </div>
+      <div class="featured-card-content">
+        <p class="project-number">PROJECT 0{{ loop.index }}</p>
+        <h3>{{ project.title }}</h3>
+        <p class="project-description">{{ project.description }}</p>
+        <div class="project-tags">
+          {% for tech in project.tech_list() %}
+          <span>{{ tech }}</span>
+          {% endfor %}
+        </div>
+        <a class="project-card-link" href="{{ url_for('projects') }}">View project details <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="projects-empty">
+    <p>New projects are on the way. In the meantime, find out a little more about my work and experience.</p>
+    <a class="text-link" href="{{ url_for('about') }}">About me <span aria-hidden="true">↗</span></a>
+  </div>
+  {% endif %}
 </section>
 
-<section class="skills">
-  <h2>What I work with</h2>
-  <div class="skill-list">
-    <span>Python</span>
-    <span>Flask</span>
-    <span>SQLAlchemy</span>
-    <span>SQLite</span>
-    <span>HTML &amp; CSS</span>
-    <span>Git</span>
-  </div>
+<section class="home-cta">
+  <p class="eyebrow">HAVE AN IDEA?</p>
+  <h2>Let’s build something<br /><span>meaningful together.</span></h2>
+  <p>Have a project, opportunity, or just want to say hello? I’d love to hear from you.</p>
+  <a href="{{ url_for('contact') }}" class="btn">Start a conversation <span aria-hidden="true">→</span></a>
 </section>
 {% endblock %}
