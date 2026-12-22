@@ -1,11 +1,16 @@
-import os
 import hmac
+import json
+import os
 import secrets
 import uuid
 from datetime import datetime
 from functools import wraps
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import SQLAlchemyError
 from flask import (
     Flask,
     render_template,
@@ -20,10 +25,30 @@ from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-change-me")
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///portfolio.db"
+database_url = os.environ.get("DATABASE_URL")
+if os.environ.get("VERCEL") and not database_url:
+    raise RuntimeError("DATABASE_URL must be configured for Vercel deployments.")
+if database_url:
+    if database_url.startswith("postgres://"):
+        database_url = "postgresql+psycopg://" + database_url.removeprefix(
+            "postgres://"
+        )
+    elif database_url.startswith("postgresql://"):
+        database_url = "postgresql+psycopg://" + database_url.removeprefix(
+            "postgresql://"
+        )
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url or "sqlite:///portfolio.db"
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SUPABASE_URL"] = os.environ.get("SUPABASE_URL", "").rstrip("/")
+app.config["SUPABASE_SERVICE_ROLE_KEY"] = os.environ.get(
+    "SUPABASE_SERVICE_ROLE_KEY", ""
+)
+app.config["SUPABASE_STORAGE_BUCKET"] = os.environ.get(
+    "SUPABASE_STORAGE_BUCKET", "project-images"
+)
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "change-me-locally")
 
@@ -86,7 +111,82 @@ def check_csrf():
         abort(400)
 
 
+def supabase_storage_enabled():
+    return bool(
+        app.config["SUPABASE_URL"] and app.config["SUPABASE_SERVICE_ROLE_KEY"]
+    )
+
+
+def project_image_url(image_filename):
+    if supabase_storage_enabled():
+        bucket = quote(app.config["SUPABASE_STORAGE_BUCKET"], safe="")
+        filename = quote(image_filename, safe="/")
+        return (
+            f"{app.config['SUPABASE_URL']}/storage/v1/object/public/"
+            f"{bucket}/{filename}"
+        )
+    return url_for("static", filename=f"uploads/{image_filename}")
+
+
+def upload_project_image(image, image_filename, extension):
+    if not supabase_storage_enabled():
+        if os.environ.get("VERCEL"):
+            raise RuntimeError("Supabase image storage is not configured.")
+        upload_dir = os.path.join(app.static_folder, "uploads")
+        os.makedirs(upload_dir, exist_ok=True)
+        image.save(os.path.join(upload_dir, image_filename))
+        return
+
+    content_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }
+    bucket = quote(app.config["SUPABASE_STORAGE_BUCKET"], safe="")
+    filename = quote(image_filename, safe="/")
+    request_url = (
+        f"{app.config['SUPABASE_URL']}/storage/v1/object/{bucket}/{filename}"
+    )
+    storage_request = Request(
+        request_url,
+        data=image.stream.read(),
+        headers={
+            "Authorization": f"Bearer {app.config['SUPABASE_SERVICE_ROLE_KEY']}",
+            "apikey": app.config["SUPABASE_SERVICE_ROLE_KEY"],
+            "Content-Type": content_types[extension],
+        },
+        method="POST",
+    )
+    with urlopen(storage_request, timeout=30):
+        pass
+
+
+def delete_project_image(image_filename):
+    if supabase_storage_enabled():
+        bucket = quote(app.config["SUPABASE_STORAGE_BUCKET"], safe="")
+        request_url = f"{app.config['SUPABASE_URL']}/storage/v1/object/{bucket}"
+        storage_request = Request(
+            request_url,
+            data=json.dumps({"prefixes": [image_filename]}).encode(),
+            headers={
+                "Authorization": f"Bearer {app.config['SUPABASE_SERVICE_ROLE_KEY']}",
+                "apikey": app.config["SUPABASE_SERVICE_ROLE_KEY"],
+                "Content-Type": "application/json",
+            },
+            method="DELETE",
+        )
+        with urlopen(storage_request, timeout=30):
+            pass
+        return
+
+    image_path = os.path.join(app.static_folder, "uploads", image_filename)
+    if os.path.isfile(image_path):
+        os.remove(image_path)
+
+
 app.jinja_env.globals["csrf_token"] = csrf_token
+app.jinja_env.globals["project_image_url"] = project_image_url
 
 
 # ---------- Public routes ----------
@@ -203,9 +303,15 @@ def add_project():
             return redirect(url_for("admin"))
         image.stream.seek(0)
         image_filename = f"{uuid.uuid4().hex}{extension}"
-        upload_dir = os.path.join(app.static_folder, "uploads")
-        os.makedirs(upload_dir, exist_ok=True)
-        image.save(os.path.join(upload_dir, image_filename))
+        try:
+            upload_project_image(image, image_filename, extension)
+        except (HTTPError, URLError, OSError, RuntimeError):
+            app.logger.exception("Could not store project image")
+            flash(
+                "Could not store the image. Check the image storage configuration.",
+                "error",
+            )
+            return redirect(url_for("admin"))
 
     db.session.add(
         Project(
@@ -217,7 +323,18 @@ def add_project():
             image_filename=image_filename,
         )
     )
-    db.session.commit()
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        if image_filename and supabase_storage_enabled():
+            try:
+                delete_project_image(image_filename)
+            except (HTTPError, URLError):
+                app.logger.exception(
+                    "Could not remove uploaded image after database failure"
+                )
+        raise
     flash("Project added.", "success")
     return redirect(url_for("admin"))
 
@@ -231,9 +348,15 @@ def delete_project(project_id):
     db.session.delete(project)
     db.session.commit()
     if image_filename and os.path.basename(image_filename) == image_filename:
-        image_path = os.path.join(app.static_folder, "uploads", image_filename)
-        if os.path.isfile(image_path):
-            os.remove(image_path)
+        try:
+            delete_project_image(image_filename)
+        except (HTTPError, URLError, OSError):
+            app.logger.exception("Could not remove deleted project's image")
+            flash(
+                "Project deleted, but its image could not be removed from storage.",
+                "error",
+            )
+            return redirect(url_for("admin"))
     flash("Project deleted.", "success")
     return redirect(url_for("admin"))
 

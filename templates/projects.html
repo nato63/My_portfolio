@@ -14,7 +14,7 @@ Kipngeno Nato using Python, Flask, SQL and more.{% endblock %} {% block content
     {% if project.image_filename %}
     <img
       class="project-card-image"
-      src="{{ url_for('static', filename='uploads/' ~ project.image_filename) }}"
+      src="{{ project_image_url(project.image_filename) }}"
       alt="Screenshot of {{ project.title }}"
       loading="lazy"
     />
