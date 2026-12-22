@@ -1,6 +1,6 @@
 {% extends "base.html" %} {% block title %}About Enock Kipngeno Nato | Software
 Developer{% endblock %} {% block description %}Learn more about Enock Kipngeno
-Nato (Enock Nato), a software developer working with Python, Flask and SQL.{%
+Nato (Enock Nato), a full-stack software engineer working with Python, React and SQL.{%
 endblock %} {% block content %}
 <section class="about-header">
   <h1>About Me</h1>
@@ -8,40 +8,37 @@ endblock %} {% block content %}
 </section>
 
 <section class="picture">
-  <img src ="/static/image/Profile.jpeg" alt=""Enock Nato Profile></img>
+  <img src="{{ url_for('static', filename='image/Profile.jpg') }}" alt="Portrait of Enock Nato" />
 </section>
 <section class="about-block">
   <h2>Who I am</h2>
   <p>
-    Hi, I'm Enock Nato, an aspiring Software Developer based in Kenya. My
-    journey in technology began with a Diploma in ICT, and I'm currently
-    advancing my skills in Software Engineering at Moringa School. I'm
-    passionate about technology, creativity, and turning ideas into meaningful
-    digital experiences. Beyond coding, I'm a creative thinker, problem solver,
-    and football enthusiast.
+    Hi, I'm Enock Kipngeno Nato, a junior full-stack software engineer based
+    in Kenya. I am a Moringa School software engineering graduate with a
+    Diploma in Information Communication Technology. I enjoy turning ideas
+    into useful, user-focused digital experiences and continuing to grow
+    through hands-on projects.
   </p>
 </section>
 
 <section class="about-block">
   <h2>My Goal</h2>
   <p>
-    My goal is to build innovative digital solutions that solve real-world
-    problems and create meaningful impact. I'm committed to continuous learning,
-    improving my skills, and growing into a developer who doesn't just write
-    code but creates value through technology.
+    My goal is to build practical digital solutions that solve real-world
+    problems. I am committed to continuous learning, strengthening my
+    full-stack skills, and creating software that is accessible, reliable and
+    valuable to users.
   </p>
 </section>
 
 <section class="about-block">
   <h2>What I do</h2>
   <p>
-    I build responsive and user-friendly web applications, bringing ideas to
-    life through code and creative thinking. My current areas of focus include:
-    Frontend Development: HTML, CSS, JavaScript and React. Backend Development:
-    Python, Flask and REST APIs. UI/UX Design: Creating clean, intuitive and
-    user-focused interfaces. Database Management: Working with SQL and
-    data-driven applications. I'm always exploring new technologies and looking
-    for opportunities to build, collaborate, and grow.
+    I build responsive web applications across the front end and back end. My
+    work includes React, JavaScript, HTML and CSS for interfaces, Python and
+    FastAPI for REST APIs, and SQL databases for data-driven applications. I
+    also use Git/GitHub and enjoy problem-solving, collaborating and learning
+    new technologies.
   </p>
 </section>
 
@@ -50,10 +47,10 @@ endblock %} {% block content %}
   <ul class="timeline">
     <li>
       <strong>Software Engineering – Moringa School</strong>
-      <span>2026</span>
+      <span>Graduated 4 December 2026</span>
       <p>
-        Developing practical skills in modern web development, programming and
-        software engineering.
+        Completed a six-month software engineering bootcamp covering modern
+        full-stack web development, programming and engineering practices.
       </p>
     </li>
 
@@ -67,11 +64,20 @@ endblock %} {% block content %}
     </li>
 
     <li>
-      <strong>Casual Waiter – KCB Leadership Centre</strong>
-      <span>2025 – 2026</span>
+      <strong>Casual Waiter – Sarova Hotels, KCB Leadership Centre</strong>
+      <span>March 2025 – July 2026</span>
       <p>
-        Developed customer service, communication, teamwork and problem-solving
-        skills.
+        Provided catering services, supported guests and collaborated with the
+        hospitality team in Karen, Nairobi. Developed strong communication,
+        teamwork, customer service and problem-solving skills.
+      </p>
+    </li>
+    <li>
+      <strong>Machine Operator – JOY YOUNG</strong>
+      <span>August – December 2023</span>
+      <p>
+        Supported sewing machine operations and monitored performance and
+        quality control for duvet production.
       </p>
     </li>
   </ul>
@@ -80,11 +86,12 @@ endblock %} {% block content %}
 <section class="about-block">
   <h2>Skills</h2>
   <div class="skill-list">
+    <span>JavaScript</span>
+    <span>React</span>
     <span>Python</span>
-    <span>Flask</span>
-    <span>SQLAlchemy</span>
-    <span>SQLite</span>
+    <span>FastAPI</span>
     <span>REST APIs</span>
+    <span>SQL</span>
     <span>HTML &amp; CSS</span>
     <span>Git &amp; GitHub</span>
   </div>
@@ -93,9 +100,8 @@ endblock %} {% block content %}
 <section class="about-block">
   <h2>Let's connect</h2>
   <ul>
-    <l1> <strong>Email:</strong> natorono273@gmail.com</l1
-    ><br />
-    <l1><strong>Phone No:</strong> 0717983928</l1>
+    <li><strong>Email:</strong> natorono273@gmail.com</li>
+    <li><strong>WhatsApp:</strong> <a href="https://wa.me/254748031874" target="_blank" rel="noopener">0748031874</a></li>
   </ul>
   <p>
     Want to work together or just say hello?
@@ -105,7 +111,7 @@ endblock %} {% block content %}
       >GitHub</a
     >
     and
-    <a href="https://linkedin.com/in/Enock_Nato" target="_blank" rel="noopener"
+    <a href="https://www.linkedin.com/in/enock-nato-a607b7337/" target="_blank" rel="noopener"
       >LinkedIn</a
     >.
   </p>

@@ -1,9 +1,11 @@
 import os
 import hmac
 import secrets
+import uuid
 from datetime import datetime
 from functools import wraps
 
+from sqlalchemy import inspect, text
 from flask import (
     Flask,
     render_template,
@@ -19,6 +21,7 @@ from flask_sqlalchemy import SQLAlchemy
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-change-me")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///portfolio.db"
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
@@ -37,6 +40,7 @@ class Project(db.Model):
     tech = db.Column(db.String(200), nullable=False)
     github_url = db.Column(db.String(300))
     live_url = db.Column(db.String(300))
+    image_filename = db.Column(db.String(100))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def tech_list(self):
@@ -90,7 +94,8 @@ app.jinja_env.globals["csrf_token"] = csrf_token
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    featured_projects = Project.query.order_by(Project.created_at.desc()).limit(3).all()
+    return render_template("index.html", projects=featured_projects)
 
 
 @app.route("/about")
@@ -172,6 +177,7 @@ def add_project():
     tech = request.form.get("tech", "").strip()
     github_url = request.form.get("github_url", "").strip() or None
     live_url = request.form.get("live_url", "").strip() or None
+    image = request.files.get("image")
 
     if not title or not description or not tech:
         flash("Title, description and tech are required.", "error")
@@ -182,6 +188,25 @@ def add_project():
             flash("Links must start with http:// or https://", "error")
             return redirect(url_for("admin"))
 
+    image_filename = None
+    if image and image.filename:
+        extension = os.path.splitext(image.filename)[1].lower()
+        signatures = {
+            ".jpg": lambda header: header.startswith(b"\xff\xd8\xff"),
+            ".jpeg": lambda header: header.startswith(b"\xff\xd8\xff"),
+            ".png": lambda header: header.startswith(b"\x89PNG\r\n\x1a\n"),
+            ".webp": lambda header: header.startswith(b"RIFF") and header[8:12] == b"WEBP",
+        }
+        is_valid_image = signatures.get(extension)
+        if not is_valid_image or not is_valid_image(image.stream.read(12)):
+            flash("Upload a valid JPG, PNG or WebP image.", "error")
+            return redirect(url_for("admin"))
+        image.stream.seek(0)
+        image_filename = f"{uuid.uuid4().hex}{extension}"
+        upload_dir = os.path.join(app.static_folder, "uploads")
+        os.makedirs(upload_dir, exist_ok=True)
+        image.save(os.path.join(upload_dir, image_filename))
+
     db.session.add(
         Project(
             title=title,
@@ -189,6 +214,7 @@ def add_project():
             tech=tech,
             github_url=github_url,
             live_url=live_url,
+            image_filename=image_filename,
         )
     )
     db.session.commit()
@@ -200,8 +226,14 @@ def add_project():
 @login_required
 def delete_project(project_id):
     check_csrf()
-    db.session.delete(db.get_or_404(Project, project_id))
+    project = db.get_or_404(Project, project_id)
+    image_filename = project.image_filename
+    db.session.delete(project)
     db.session.commit()
+    if image_filename and os.path.basename(image_filename) == image_filename:
+        image_path = os.path.join(app.static_folder, "uploads", image_filename)
+        if os.path.isfile(image_path):
+            os.remove(image_path)
     flash("Project deleted.", "success")
     return redirect(url_for("admin"))
 
@@ -241,6 +273,11 @@ def seed():
 
 with app.app_context():
     db.create_all()
+    if "image_filename" not in {
+        column["name"] for column in inspect(db.engine).get_columns("project")
+    }:
+        with db.engine.begin() as connection:
+            connection.execute(text("ALTER TABLE project ADD COLUMN image_filename VARCHAR(100)"))
 
 
 if __name__ == "__main__":
